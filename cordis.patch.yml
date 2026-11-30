@@ -1,0 +1,5 @@
+- insert:
+    - id: coze-home
+      name: dsh-coze-home
+      inject: [llm]
+
