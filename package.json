@@ -32,6 +32,10 @@
     "coze",
     "oauth"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jinghong993/dsh-coze-home.git"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

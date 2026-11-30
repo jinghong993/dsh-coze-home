@@ -9,16 +9,16 @@
 本地安装
 
 ```sh
-dsh plugin --profile web add <本地仓库路径>/dsh-plugin
+dsh plugin --profile web add <本地仓库路径>
 ```
 
-从 GitHub 安装时使用支持子目录的路径
+从 GitHub 安装
 
 ```sh
-dsh plugin --profile web add github:<你的 GitHub 用户名>/dsh-coze-home
+dsh plugin --profile web add github:jinghong993/dsh-coze-home
 ```
 
-首次从 Git 安装若要求执行 `prepare`，按 DSH 提示允许该包的构建脚本。插件的扣子核心会在构建时打包，不需要把仓库根目录作为 DSH 的依赖目录。
+首次从 Git 安装若要求执行 `prepare`，按 DSH 提示允许该包的构建脚本。插件的扣子核心会在构建时打包。
 
 ## 登录与刷新
 
@@ -48,7 +48,7 @@ npm run typecheck
 npm test
 ```
 
-原 Magpie 插件保留在仓库根目录，两种宿主共用 `src/` 下的扣子登录与推理实现。
+Magpie 版本独立维护在 https://github.com/jinghong993/magpie-coze-home。
 
 MIT License
 
