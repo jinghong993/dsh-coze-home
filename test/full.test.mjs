@@ -36,7 +36,7 @@ test('DSH loads Coze provider and native authorization entry', async () => {
     }])
     assert.equal(command.name, 'coze')
     assert.deepEqual(await command.handler({ rawInput: 'nonsense' }),
-      { kind: 'error', text: '用法：/coze [refresh|status]' })
+      { kind: 'error', text: '用法：/coze [login|logout|refresh|status]' })
 
     const credential = {
       access: 'access', refresh: 'refresh', expires: Date.now() + 60_000, clientId: 'client',

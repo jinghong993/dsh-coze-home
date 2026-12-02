@@ -6,27 +6,62 @@
 
 ## 安装
 
+需要 Node.js 22.15 或更新版本。仓库已经包含构建产物 `lib/`，从 GitHub 安装不会执行任何安装脚本。
+
+```sh
+dsh plugin --profile web add github:jinghong993/dsh-coze-home
+```
+
 本地安装
 
 ```sh
 dsh plugin --profile web add <本地仓库路径>
 ```
 
-从 GitHub 安装
+不要直接下载 GitHub 的 ZIP 压缩包：那样得不到 `node_modules`，插件无法启动官方 CLI，也就无法登录和刷新模型。
 
-```sh
-dsh plugin --profile web add github:jinghong993/dsh-coze-home
+## 登录
+
+有两种方式，任选其一。
+
+**插件页连接按钮。** 宿主提供账号连接界面时，插件页会出现扣子账号的登录与退出按钮。
+
+**斜杠命令。** 在没有账号界面的宿主里使用：
+
+```text
+/coze login
 ```
 
-首次从 Git 安装若要求执行 `prepare`，按 DSH 提示允许该包的构建脚本。插件的扣子核心会在构建时打包。
+命令会给出扣子官方授权网址，在浏览器确认后凭据自动落盘，模型目录随即刷新。
 
-## 登录与刷新
+```text
+/coze status
+```
 
-1. 在 DSH 的授权界面找到 **扣子中国站账号**。
-2. 选择 **扣子账号（浏览器登录）**，在扣子官方页面确认授权。
-3. 授权完成后模型目录自动刷新。也可以在对话中执行 `/coze refresh`。
+显示当前是否已登录、授权是否仍在等待。
 
-`/coze status` 显示当前是否已有登录凭据。凭据优先保存在 DSH 的凭据服务中；宿主没有提供凭据服务时，自动回退到 `$DSH_HOME/plugins/coze-home/auth.json`，权限为仅当前用户。
+```text
+/coze logout
+```
+
+删除本机保存的登录凭据。
+
+```text
+/coze refresh
+```
+
+重新读取账号当前可用的模型。
+
+凭据优先保存在 DSH 的凭据服务中；宿主没有提供凭据服务时，自动回退到 `$DSH_HOME/plugins/coze-home/auth.json`，权限为仅当前用户。
+
+## 客户端函数调用
+
+插件支持 DSH 的工具调用：模型请求某个工具时，插件把它转成 DSH 的 `tool-call` 块，由宿主执行工具后再把结果接回对话继续推理。
+
+- 上游返回的 `tool_calls` 按下标合并，工具参数分片到达时也能拼回完整 JSON。
+- 模型的思考内容、回复正文和工具调用分别作为独立块发出，不会互相污染。
+- 一轮里只要出现了工具调用，终结原因就是 `tool-calls`，不会因为没有正文而报空回复。
+- 工具调用的用量统计会随终结块之前发出。
 
 ## 模型与限制
 
@@ -34,12 +69,10 @@ dsh plugin --profile web add github:jinghong993/dsh-coze-home
 - 默认使用账号最近更新的扣子编程项目作为授权范围。
 - 使用 `COZE_PROJECT_ID` 指定已有项目；没有项目时插件会提示创建方式，不擅自创建。
 - 设置 `COZE_AUTO_CREATE_PROJECT=1` 可允许插件代建 `general` 类型项目。
-- 扩展模型通过临时 Ask 会话提供文本对话，不支持客户端函数调用、图片或文件输入。
+- 扩展模型通过临时 Ask 会话提供文本对话；函数调用由插件的协议桥接补齐。
 - 账号额度耗尽时显示明确的额度错误，不伪装成成功的空回复。
 
 ## 开发
-
-需要 Node.js 22.15 或更新版本。
 
 ```sh
 npm install
@@ -48,7 +81,6 @@ npm run typecheck
 npm test
 ```
 
-Magpie 版本独立维护在 https://github.com/jinghong993/magpie-coze-home。
+原 Magpie 版本独立维护在 https://github.com/jinghong993/magpie-coze-home。
 
 MIT License
-

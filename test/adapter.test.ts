@@ -5,6 +5,7 @@ import { openAiMessages } from '../src/convert.ts'
 import { sseEvents } from '../src/sse.ts'
 import { LlmError } from '@deepseek-ai/dsh-llm'
 import { CozeAdapter } from '../src/adapter.ts'
+import { core } from '../src/core.ts'
 
 test('DSH text messages preserve system instructions and history', () => {
   const messages = openAiMessages({ messages: [
@@ -179,10 +180,11 @@ test('403, 504 and a trailing non-user message map to AUTH, TIMEOUT and INVALID_
   const adapter = new CozeAdapter(signedInStore)
   assert.equal(adapter.fail(Object.assign(new Error('forbidden'), { status: 403 })).code, 'AUTH')
   assert.equal(adapter.fail(Object.assign(new Error('timeout'), { status: 504 })).code, 'TIMEOUT')
-  assert.throws(() => openAiMessages({ messages: [
+  assert.throws(() => core.home.messagesOf({ model: 'm', messages: [
     { role: 'user', content: [{ type: 'text', text: '问题' }] },
     { role: 'assistant', content: [{ type: 'text', text: '回答' }] },
-  ] }), { code: 'INVALID_REQUEST' })
+  ] }), { status: 400 })
+  assert.equal(adapter.fail(Object.assign(new Error('bad'), { status: 400 })).code, 'INVALID_REQUEST')
 })
 
 async function collect(events: AsyncIterable<unknown>) {

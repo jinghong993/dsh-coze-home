@@ -1,6 +1,6 @@
 import { core } from './core.ts'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { dshHome } from './host.ts'
 
@@ -11,11 +11,13 @@ export interface Credential {
 export interface CredentialStore {
   read(): Promise<Credential | undefined>
   write(credential: Credential): Promise<void>
+  clear?(): Promise<void>
 }
 
 export interface DshCredentialService {
   readRecord(key: string): Promise<{ kind: string, payload?: unknown } | undefined>
   modifyRecord(key: string, fn: () => Promise<unknown>): Promise<void>
+  deleteRecord?(key: string): Promise<void>
 }
 
 export interface CredentialContext {
@@ -49,6 +51,10 @@ export class FileCredentials implements CredentialStore {
     this.writes = task
     return task
   }
+  async clear() {
+    await this.writes.catch(() => undefined)
+    await rm(this.path, { force: true })
+  }
 }
 
 export class DshCredentials implements CredentialStore {
@@ -70,6 +76,20 @@ export class DshCredentials implements CredentialStore {
     if (!credentials) throw new Error('DSH 凭据服务不可用。')
     await credentials.modifyRecord(this.key, () => Promise.resolve({ kind: 'grant', payload: credential }))
   }
+  async clear() {
+    const credentials = this.ctx.get('credentials')
+    if (!credentials) return
+    // The record store keeps the current value when the mutation returns
+    // nothing, so the record has to be deleted.
+    if (credentials.deleteRecord) {
+      await credentials.deleteRecord(this.key)
+      return
+    }
+    await credentials.modifyRecord(this.key, () => Promise.resolve({
+      kind: 'grant',
+      payload: { access: '', refresh: '', expires: 0, clientId: '' },
+    }))
+  }
 }
 
 export class DynamicCredentials implements CredentialStore {
@@ -89,6 +109,11 @@ export class DynamicCredentials implements CredentialStore {
     return credentials
       ? new DshCredentials(this.ctx).write(credential)
       : this.fallback.write(credential)
+  }
+  async clear() {
+    const credentials = this.ctx.get('credentials')
+    if (credentials) return new DshCredentials(this.ctx).clear()
+    return this.fallback.clear()
   }
 }
 

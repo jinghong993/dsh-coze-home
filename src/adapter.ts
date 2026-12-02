@@ -2,14 +2,17 @@ import { LlmAdapter, LlmError } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, LlmModelInfo, LlmResolvedModelInfo, ModelModality } from '@deepseek-ai/dsh-llm'
 import { core } from './core.ts'
 import { TokenProvider, type CredentialStore } from './credentials.ts'
-import { openAiMessages } from './convert.ts'
+import { openAiMessages, openAiTools } from './convert.ts'
 import { llmFailureCode, toStream } from './stream.ts'
 
 type CatalogEntry = { name: string, description?: string, modalities: { input: ModelModality[] } }
 type AdapterDependencies = {
   catalog: (access: string, signal?: AbortSignal) => Promise<Map<string, CatalogEntry>>
   reply: (options: {
-    access: string, body: { model: string, messages: unknown[], stream: boolean },
+    access: string, body: {
+      model: string, messages: unknown[], stream: boolean,
+      tools?: unknown[], tool_choice?: string, parallel_tool_calls?: boolean,
+    },
     signal: AbortSignal | undefined,
   }) => Promise<Response>
 }
@@ -33,7 +36,7 @@ export class CozeAdapter extends LlmAdapter {
     try {
       const access = await this.tokens.get()
       if (!access) {
-        throw new LlmError('请先在 DSH 授权页选择扣子中国站账号并完成登录。', 'ACCOUNT_SIGN_IN_REQUIRED')
+        throw new LlmError('请先使用 /coze login 或在插件页登录扣子中国站账号。', 'ACCOUNT_SIGN_IN_REQUIRED')
       }
       return access
     } catch (error) {
@@ -83,13 +86,26 @@ export class CozeAdapter extends LlmAdapter {
 
   async * stream(options: GenerateOptions) {
     const model = options.model
-    if (options.tools?.length) {
-      throw new LlmError('扣子临时推理通道当前只支持文本对话，请关闭工具后重试。', 'UNSUPPORTED_CONTENT')
-    }
     try {
-      const messages = core.home.messagesOf({ model, messages: openAiMessages(options) })
+      const tools = openAiTools(options.tools)
+      const messages = core.home.messagesOf({
+        model,
+        messages: openAiMessages(options),
+        tools,
+        tool_choice: tools.length ? 'auto' : 'none',
+        parallel_tool_calls: true,
+      })
       const response = await this.dependencies.reply({
-        access: await this.requireToken(), body: { model, messages, stream: true }, signal: options.signal,
+        access: await this.requireToken(),
+        body: {
+          model,
+          messages,
+          stream: true,
+          tools,
+          tool_choice: tools.length ? 'auto' : 'none',
+          parallel_tool_calls: true,
+        },
+        signal: options.signal,
       })
       yield* toStream(response, model)
     } catch (error) { throw this.fail(error, options.signal) }

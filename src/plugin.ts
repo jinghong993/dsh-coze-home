@@ -1,7 +1,10 @@
 import z from '@deepseek-ai/schemastery'
 import type { Context } from '@deepseek-ai/cordis'
 import { CozeAdapter } from './adapter.ts'
-import { registerAuthorization } from './login.ts'
+import {
+  cancelDeviceLogin, currentDeviceLogin, registerAuthorization, startDeviceLogin,
+} from './login.ts'
+import { registerConnectorAccount } from './connector-account.ts'
 import { DynamicCredentials } from './credentials.ts'
 import { PROVIDER } from './host.ts'
 
@@ -34,16 +37,47 @@ export function apply(ctx: Context, _config: unknown) {
       }): void
     } | undefined
     commands?.register({
-      name: 'coze', description: '扣子账号模型刷新与状态', input: { hint: '[refresh|status]' },
+      name: 'coze', description: '扣子账号登录、退出与模型刷新', input: { hint: '[login|logout|refresh|status]' },
       handler: async ({ rawInput }) => {
         const action = rawInput.trim()
-        if (!['', 'refresh', 'status'].includes(action)) {
-          return { kind: 'error', text: '用法：/coze [refresh|status]' }
+        if (!['', 'login', 'logout', 'refresh', 'status'].includes(action)) {
+          return { kind: 'error', text: '用法：/coze [login|logout|refresh|status]' }
         }
         try {
+          if (action === 'login') {
+            const running = currentDeviceLogin()
+            if (running) {
+              return {
+                kind: 'success',
+                text: `扣子授权正在进行，请在扣子官方页面确认：${running.url}`,
+              }
+            }
+            const session = await startDeviceLogin(store, adapter, emitModelsUpdated)
+            return {
+              kind: 'success',
+              text: `请在扣子官方页面确认授权：${session.url}\n`
+                + '确认后模型目录会自动刷新，也可以执行 /coze status 查看状态。',
+            }
+          }
+          if (action === 'logout') {
+            cancelDeviceLogin()
+            if (store.clear) await store.clear()
+            adapter.clearCatalog()
+            emitModelsUpdated()
+            return { kind: 'success', text: '已退出扣子账号，本机保存的登录凭据已删除。' }
+          }
           if (action === 'status') {
+            const running = currentDeviceLogin()
+            if (running) {
+              return {
+                kind: 'success',
+                text: `扣子授权正在进行，请在扣子官方页面确认：${running.url}`,
+              }
+            }
             const credential = await store.read()
-            if (!credential) return { kind: 'success', text: '尚未登录扣子，请在授权页面选择扣子中国站账号。' }
+            if (!credential) {
+              return { kind: 'success', text: '尚未登录扣子，执行 /coze login 登录。' }
+            }
             return { kind: 'success', text: '扣子已登录，可以使用模型选择器中的扣子直连模型。' }
           }
           const models = await adapter.refreshModels()
@@ -55,7 +89,14 @@ export function apply(ctx: Context, _config: unknown) {
       },
     })
   })
+  ctx.inject(['connectorAccounts'], (accountCtx) => {
+    const disposer = registerConnectorAccount(
+      accountCtx.get('connectorAccounts') as never,
+      store,
+      adapter,
+      emitModelsUpdated,
+    )
+    if (disposer) accountCtx.effect(() => disposer)
+  })
   ctx.logger.info('[coze-home] DSH 扣子供应商已注册')
 }
-
-
