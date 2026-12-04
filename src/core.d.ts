@@ -10,7 +10,7 @@ export const core: {
   cli: { cozeFailure(options: any): Error & { status: number } }
   tools: {
     normalizeTools(body: any): any
-    createToolTag(prefix?: string): string
+    createToolTag(prefix?: string, blockedTags?: Set<string> | string[]): string
     toolInstructions(options: any): string
     createToolCallParser(options: any): any
   }
@@ -19,5 +19,7 @@ export const core: {
     projectDeltaPrompt(deltaMessages: any[], toolOptions?: any): string
     projectReply(options: any): Promise<Response>
     clearProjectSessions(): Promise<void>
+    collectBlockedTags(messages: any[]): Set<string>
+    cancelConversationMessage(options: any): Promise<void>
   }
 }
