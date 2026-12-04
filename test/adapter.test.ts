@@ -160,6 +160,19 @@ test('catalog cache is unavailable after credentials disappear', async () => {
   await assert.rejects(adapter.listModels(), { code: 'ACCOUNT_SIGN_IN_REQUIRED' })
 })
 
+test('listModels forwards the channel description to the selector', async () => {
+  const adapter = new CozeAdapter(signedInStore, {
+    catalog: async () => new Map([
+      ['native', { name: 'Native', description: '原生工具调用通道', modalities: { input: ['text'] } }],
+      ['bridge', { name: 'Bridge', modalities: { input: ['text'] } }],
+    ]),
+    reply: async () => Response.json({}),
+  })
+  const models = await adapter.listModels()
+  assert.equal(models.find(model => model.id === 'native')?.description, '原生工具调用通道')
+  assert.equal(models.find(model => model.id === 'bridge')?.description, undefined)
+})
+
 test('inline 499 finishes as aborted with its status', async () => {
   const chunks = []
   const response = new Response(

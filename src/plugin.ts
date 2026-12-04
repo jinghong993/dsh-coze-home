@@ -1,4 +1,3 @@
-import z from '@deepseek-ai/schemastery'
 import type { Context } from '@deepseek-ai/cordis'
 import { CozeAdapter } from './adapter.ts'
 import {
@@ -7,13 +6,25 @@ import {
 import { registerConnectorAccount } from './connector-account.ts'
 import { DynamicCredentials } from './credentials.ts'
 import { PROVIDER } from './host.ts'
+import { core } from './core.ts'
 
-export const Config = z.object({})
+// The plugin takes no options, so the schema is written out instead of
+// pulling in a validator the host may not expose to the plugin.
+export const Config = {
+  '~standard': {
+    version: 1 as const,
+    vendor: 'dsh-coze-home',
+    validate: (value: unknown) => ({ value: value as Record<string, never> }),
+  },
+}
 
 export function apply(ctx: Context, _config: unknown) {
   const store = new DynamicCredentials(ctx as never)
   const adapter = new CozeAdapter(store)
   ctx.llm.registerAdapter([PROVIDER], adapter)
+  ctx.effect(() => () => {
+    void core.projectChat.clearProjectSessions().catch(() => {})
+  })
   const emitModelsUpdated = () => {
     ;(ctx as unknown as { emit(event: string, provider: string): void })
       .emit('llm/models-updated', PROVIDER)
@@ -62,6 +73,7 @@ export function apply(ctx: Context, _config: unknown) {
           if (action === 'logout') {
             cancelDeviceLogin()
             if (store.clear) await store.clear()
+            void core.projectChat.clearProjectSessions().catch(() => {})
             adapter.clearCatalog()
             emitModelsUpdated()
             return { kind: 'success', text: '已退出扣子账号，本机保存的登录凭据已删除。' }

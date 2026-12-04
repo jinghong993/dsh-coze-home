@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { CredentialStore } from './credentials.ts'
 import type { CozeAdapter } from './adapter.ts'
 import { cancelDeviceLogin, currentDeviceLogin, startDeviceLogin } from './login.ts'
+import { core } from './core.ts'
 
 interface ConnectorAccountService {
   register(registration: unknown): () => void
@@ -105,6 +106,7 @@ export function registerConnectorAccount(
           if (kind === 'logout') {
             cancelDeviceLogin()
             if (store.clear) await store.clear()
+            void core.projectChat.clearProjectSessions().catch(() => {})
             adapter.clearCatalog()
             onModelsUpdated()
             view = {

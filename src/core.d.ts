@@ -1,6 +1,11 @@
 export const core: {
   auth: { authorize(inputs: unknown, options: { signal?: AbortSignal }): Promise<any>, refresh(value: any): Promise<any> }
-  models: { MODEL: string, directModels(access: string, signal?: AbortSignal): Promise<Map<string, any>> }
+  models: {
+    MODEL: string
+    directModels(access: string, signal?: AbortSignal): Promise<Map<string, any>>
+    modelAliases: Map<string, string>
+    upstreamModelId(id: string): string
+  }
   home: { messagesOf(body: any): any[], requestOf(body: any): any, directReply(options: any): Promise<Response> }
   cli: { cozeFailure(options: any): Error & { status: number } }
   tools: {
@@ -8,5 +13,11 @@ export const core: {
     createToolTag(prefix?: string): string
     toolInstructions(options: any): string
     createToolCallParser(options: any): any
+  }
+  projectChat: {
+    projectPrompt(messages: any[], toolOptions?: any): string
+    projectDeltaPrompt(deltaMessages: any[], toolOptions?: any): string
+    projectReply(options: any): Promise<Response>
+    clearProjectSessions(): Promise<void>
   }
 }

@@ -8,8 +8,18 @@
 
 需要 Node.js 22.15 或更新版本。仓库已经包含构建产物 `lib/`，从 GitHub 安装不会执行任何安装脚本。
 
+从 npm 安装
+
 ```sh
-dsh plugin --profile web add github:jinghong993/dsh-coze-home
+dsh plugin --profile web add dsh-coze-home --ignore-scripts
+```
+
+`--ignore-scripts` 会跳过 `@coze/cli` 仅用于打印安装提示的 postinstall；pnpm 11 会把被拦截的脚本视为安装失败，而插件本身不需要安装脚本。
+
+从 GitHub 安装
+
+```sh
+dsh plugin --profile web add github:jinghong993/dsh-coze-home --ignore-scripts
 ```
 
 本地安装
@@ -65,11 +75,16 @@ dsh plugin --profile web add <本地仓库路径>
 
 ## 模型与限制
 
+模型选择器会显示每个模型所属的通道。
+
+- **原生工具调用通道**：`integration` 接口中与编程项目同 ID 或同名的 Doubao 模型（如 `doubao-seed-2-0-pro/lite/mini-260215`、`seed-2.1-turbo-paid` → `doubao-seed-2-1-turbo-260628`）。原生 `tool_calls`，3～6 秒级响应，适合 Codex / DSH / Claude Code 等多工具 Agent。
+- **临时会话桥接通道**：GLM / Kimi / DeepSeek 等扩展模型。受限于扣子编程项目的 Ask 接口，适合日常对话与轻量工具调用；插件已加 SSE 心跳与提示词压缩降低超时概率。
+
 - 每次刷新从扣子接口读取可用模型，不使用固定模型清单。
 - 默认使用账号最近更新的扣子编程项目作为授权范围。
 - 使用 `COZE_PROJECT_ID` 指定已有项目；没有项目时插件会提示创建方式，不擅自创建。
 - 设置 `COZE_AUTO_CREATE_PROJECT=1` 可允许插件代建 `general` 类型项目。
-- 扩展模型通过临时 Ask 会话提供文本对话；函数调用由插件的协议桥接补齐。
+- 临时会话桥接通道通过临时 Ask 会话提供文本对话；函数调用由插件的协议桥接补齐。
 - 账号额度耗尽时显示明确的额度错误，不伪装成成功的空回复。
 
 ## 开发

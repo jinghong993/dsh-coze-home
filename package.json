@@ -1,6 +1,6 @@
 {
   "name": "dsh-coze-home",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "private": false,
   "description": "用扣子中国站账号在 DeepSeek Harness 中使用实时可用模型",
   "type": "module",
@@ -43,7 +43,6 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
     "@deepseek-ai/dsh-llm": "*",
-    "@deepseek-ai/schemastery": "*",
     "@deepseek-ai/dsh-credentials": "*",
     "@deepseek-ai/dsh-authorization": "*",
     "@deepseek-ai/dsh-commands": "*"
@@ -53,9 +52,6 @@
       "optional": true
     },
     "@deepseek-ai/dsh-llm": {
-      "optional": true
-    },
-    "@deepseek-ai/schemastery": {
       "optional": true
     },
     "@deepseek-ai/dsh-credentials": {

@@ -5,7 +5,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const PACKAGES = new Set([
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-llm',
-  '@deepseek-ai/schemastery',
   '@deepseek-ai/dsh-authorization',
   '@deepseek-ai/dsh-credentials',
   '@deepseek-ai/dsh-commands',

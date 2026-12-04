@@ -69,7 +69,9 @@ export class CozeAdapter extends LlmAdapter {
     await this.requireToken()
     if (this.catalog.size === 0) await this.refreshModels()
     return [...this.catalog].map(([id, model]) => ({
-      provider: core.models.MODEL, id, name: model.name, inputModalities: ['text'],
+      provider: core.models.MODEL, id, name: model.name,
+      ...(model.description ? { description: model.description } : {}),
+      inputModalities: ['text'],
     }))
   }
 
