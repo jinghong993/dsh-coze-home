@@ -1,6 +1,6 @@
 {
   "name": "dsh-coze-home",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "description": "用扣子中国站账号在 DeepSeek Harness 中使用实时可用模型",
   "type": "module",
