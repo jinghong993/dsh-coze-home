@@ -5,6 +5,7 @@ export const core: {
     directModels(access: string, signal?: AbortSignal): Promise<Map<string, any>>
     modelAliases: Map<string, string>
     upstreamModelId(id: string): string
+    isNativeOnly(): boolean
   }
   home: { messagesOf(body: any): any[], requestOf(body: any): any, directReply(options: any): Promise<Response> }
   cli: { cozeFailure(options: any): Error & { status: number } }
@@ -21,5 +22,7 @@ export const core: {
     clearProjectSessions(): Promise<void>
     collectBlockedTags(messages: any[]): Set<string>
     cancelConversationMessage(options: any): Promise<void>
+    resolveChatMode(override?: unknown): { name: string, value: number }
+    resolveCloudToolGraceMs(override?: unknown): number
   }
 }

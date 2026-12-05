@@ -85,6 +85,10 @@ dsh plugin --profile web add <本地仓库路径>
 - 使用 `COZE_PROJECT_ID` 指定已有项目；没有项目时插件会提示创建方式，不擅自创建。
 - 设置 `COZE_AUTO_CREATE_PROJECT=1` 可允许插件代建 `general` 类型项目。
 - 设置 `COZE_NATIVE_ONLY=1` 可只保留原生工具调用通道的模型。
+- 设置 `COZE_ORG_ID` / `COZE_SPACE_ID` 可指定企业组织或空间；不设置时，个人空间没有项目也会自动扫描企业空间。
+- `COZE_CHAT_MODE` 控制项目桥接通道的会话模式：`ask`（默认）/ `agent` / `dangerous_confirm` / `plan`。
+- `COZE_CLOUD_TOOL_GRACE_MS` 控制云端误触发内置工具后的取消止损等待，默认 `12000` 毫秒，设为 `0` 关闭。
+- 设置 `COZE_DEBUG=1` 输出单行脱敏 JSON 阶段诊断，不含 Token、提示词或项目 ID。
 - 云端桥接通道通过临时 Ask 会话提供文本对话；函数调用由插件的协议桥接补齐。
 - 云端代理误触平台内置工具时，插件会在 12 秒内主动取消该轮并返回 502，不再长时间空等。
 - 账号额度耗尽时显示明确的额度错误，不伪装成成功的空回复。
