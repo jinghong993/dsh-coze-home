@@ -22,7 +22,7 @@ export const core: {
     clearProjectSessions(): Promise<void>
     collectBlockedTags(messages: any[]): Set<string>
     cancelConversationMessage(options: any): Promise<void>
-    resolveChatMode(override?: unknown): { name: string, value: number }
+    resolveChatMode(override?: unknown, options?: { toolsActive?: boolean }): { name: string, value: number }
     resolveCloudToolGraceMs(override?: unknown): number
   }
 }

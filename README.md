@@ -86,7 +86,8 @@ dsh plugin --profile web add <本地仓库路径>
 - 设置 `COZE_AUTO_CREATE_PROJECT=1` 可允许插件代建 `general` 类型项目。
 - 设置 `COZE_NATIVE_ONLY=1` 可只保留原生工具调用通道的模型。
 - 设置 `COZE_ORG_ID` / `COZE_SPACE_ID` 可指定企业组织或空间；不设置时，个人空间没有项目也会自动扫描企业空间。
-- `COZE_CHAT_MODE` 控制项目桥接通道的会话模式：`ask`（默认）/ `agent` / `dangerous_confirm` / `plan`。
+- `COZE_CHAT_MODE` 控制项目桥接通道的会话模式，默认 `auto`：带客户端工具的请求自动使用 `dangerous_confirm` (2)，纯文本聊天使用 `ask` (1)。`dangerous_confirm` 允许写文件/命令类客户端工具，同时避免扣子静默自执行云端沙箱，Codex / DSH 桥接通道推荐；`ask` 为纯只读问答，自然语言写文件可能被模型以只读为由拒绝；`agent` (0) / `plan` (4) 可按需手动指定。
+- 扣子网页端切换项目模式不会影响插件临时会话，请通过 `COZE_CHAT_MODE` 控制；多工具重度 Agent 仍优先推荐原生 Doubao 工具调用通道。
 - `COZE_CLOUD_TOOL_GRACE_MS` 控制云端误触发内置工具后的取消止损等待，默认 `12000` 毫秒，设为 `0` 关闭。
 - 设置 `COZE_DEBUG=1` 输出单行脱敏 JSON 阶段诊断，不含 Token、提示词或项目 ID。
 - 云端桥接通道通过临时 Ask 会话提供文本对话；函数调用由插件的协议桥接补齐。
