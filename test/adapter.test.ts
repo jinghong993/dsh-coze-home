@@ -3,7 +3,8 @@ import test from 'node:test'
 import { DeltaBlocks, toStream } from '../src/stream.ts'
 import { openAiMessages } from '../src/convert.ts'
 import { sseEvents } from '../src/sse.ts'
-import { LlmError } from '@deepseek-ai/dsh-llm'
+import { Context } from '@deepseek-ai/cordis'
+import LlmRuntime, { LlmError } from '@deepseek-ai/dsh-llm'
 import { CozeAdapter } from '../src/adapter.ts'
 import { core } from '../src/core.ts'
 
@@ -198,6 +199,65 @@ test('403, 504 and a trailing non-user message map to AUTH, TIMEOUT and INVALID_
     { role: 'assistant', content: [{ type: 'text', text: '回答' }] },
   ] }), { status: 400 })
   assert.equal(adapter.fail(Object.assign(new Error('bad'), { status: 400 })).code, 'INVALID_REQUEST')
+})
+
+test('resolveModel accepts the upstream ID of a merged native alias and satisfies DSH runtime validation', async () => {
+  const previousAliases = new Map(core.models.modelAliases)
+  let currentCatalog = new Map([
+    ['seed-2.1-turbo-paid', {
+      name: 'Doubao-Seed-2.1-turbo',
+      description: '原生工具调用通道',
+      modalities: { input: ['text' as const] },
+    }],
+    ['cn-a', {
+      name: '视觉一号',
+      description: '原生工具调用通道',
+      modalities: { input: ['text' as const] },
+    }],
+  ])
+  const adapter = new CozeAdapter(signedInStore, {
+    catalog: async () => currentCatalog,
+    reply: async () => Response.json({}),
+  })
+  const ctx = new Context()
+  const fibers = []
+  try {
+    core.models.modelAliases.clear()
+    core.models.modelAliases.set('seed-2.1-turbo-paid', 'doubao-seed-2-1-turbo-260628')
+    core.models.modelAliases.set('cn-a', 'cn-dup')
+
+    fibers.push(await ctx.plugin(LlmRuntime))
+    ctx.llm.registerAdapter(['coze-home'], adapter)
+    const turbo = await ctx.llm.resolveModelInfo('coze-home', 'doubao-seed-2-1-turbo-260628')
+    assert.equal(turbo.provider, 'coze-home')
+    assert.equal(turbo.id, 'doubao-seed-2-1-turbo-260628')
+    assert.equal(turbo.name, 'Doubao-Seed-2.1-turbo')
+
+    const aliased = await ctx.llm.resolveModelInfo('coze-home', 'cn-dup')
+    assert.equal(aliased.id, 'cn-dup')
+    assert.equal(aliased.name, '视觉一号')
+
+    const direct = await ctx.llm.resolveModelInfo('coze-home', 'seed-2.1-turbo-paid')
+    assert.equal(direct.id, 'seed-2.1-turbo-paid')
+
+    await assert.rejects(
+      ctx.llm.resolveModelInfo('coze-home', 'not-available-model'),
+      { code: 'UNKNOWN_MODEL' },
+    )
+
+    // Once a refresh drops the model and clears aliases, the upstream ID is rejected again.
+    core.models.modelAliases.clear()
+    currentCatalog = new Map()
+    await adapter.refreshModels()
+    await assert.rejects(
+      ctx.llm.resolveModelInfo('coze-home', 'doubao-seed-2-1-turbo-260628'),
+      { code: 'UNKNOWN_MODEL' },
+    )
+  } finally {
+    for (const fiber of fibers.reverse()) await fiber.dispose().catch(() => {})
+    core.models.modelAliases.clear()
+    for (const [k, v] of previousAliases) core.models.modelAliases.set(k, v)
+  }
 })
 
 async function collect(events: AsyncIterable<unknown>) {

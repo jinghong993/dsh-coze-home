@@ -78,7 +78,10 @@ export class CozeAdapter extends LlmAdapter {
   async resolveModel(_provider: string, model: string, signal?: AbortSignal): Promise<LlmResolvedModelInfo> {
     await this.requireToken()
     if (this.catalog.size === 0) await this.refreshModels(signal)
-    const entry = this.catalog.get(model)
+    // A native model merged onto a project alias stays indexed by its project
+    // ID in the selector, so headless callers passing the raw upstream ID are
+    // matched through the reverse alias map while echoing their requested ID.
+    const entry = this.catalog.get(model) ?? this.catalog.get(core.models.catalogModelId(model))
     if (!entry) throw new LlmError(`扣子账号不能使用模型 ${model}，请使用 /coze refresh。`, 'UNKNOWN_MODEL')
     return {
       provider: core.models.MODEL, id: model, name: entry.name,

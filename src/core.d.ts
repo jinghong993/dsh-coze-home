@@ -5,6 +5,8 @@ export const core: {
     directModels(access: string, signal?: AbortSignal): Promise<Map<string, any>>
     modelAliases: Map<string, string>
     upstreamModelId(id: string): string
+    catalogModelId(id: string): string
+    routeOfModel(id: string): string
     isNativeOnly(): boolean
   }
   home: { messagesOf(body: any): any[], requestOf(body: any): any, directReply(options: any): Promise<Response> }
